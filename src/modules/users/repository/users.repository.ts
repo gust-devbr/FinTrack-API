@@ -32,6 +32,19 @@ export class UsersRepository implements IUsersRepository {
     });
   }
 
+  async changePassword({
+    password,
+    userId,
+  }: {
+    userId: string;
+    password: string;
+  }): Promise<User> {
+    return await this.prisma.user.update({
+      where: { id: userId },
+      data: { password },
+    });
+  }
+
   async remove(id: string): Promise<void> {
     await this.prisma.user.delete({ where: { id } });
   }

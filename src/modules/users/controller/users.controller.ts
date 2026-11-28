@@ -14,6 +14,7 @@ import { UsersService } from '../service/users.service';
 
 import { DeleteUserDto } from '../dto/delete-user.dto';
 import { UpdateUserDto } from '../dto/update-user.dto';
+import { ChangePasswordDto } from '../dto/change-password.dto';
 import { ResponseUserDto } from '../dto/response/response-user.dto';
 
 import { UserId } from '@/common/decorators/user-id.decorator';
@@ -38,6 +39,7 @@ export class UsersController {
   }
 
   @ApiResponse({
+    status: 200,
     description: 'Atualizar dados do usuário',
     type: BaseResponseDto,
   })
@@ -49,6 +51,25 @@ export class UsersController {
   }
 
   @ApiResponse({
+    status: 200,
+    description: 'Alterar senha do usuário',
+    type: BaseResponseDto,
+  })
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AuthGuard)
+  @Put('me/password')
+  async changePassword(
+    @UserId() userId: string,
+    @Body() changePasswordDto: ChangePasswordDto,
+  ) {
+    return await this.usersService.changePassword({
+      userId,
+      ...changePasswordDto,
+    });
+  }
+
+  @ApiResponse({
+    status: 200,
     description: 'Deletar conta do usuário',
     type: BaseResponseDto,
   })

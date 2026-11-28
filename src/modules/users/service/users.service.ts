@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -8,6 +9,7 @@ import { UsersRepository } from '../repository/users.repository';
 
 import { UpdateUserDto } from '../dto/update-user.dto';
 import { DeleteUserDto } from '../dto/delete-user.dto';
+import { ChangePasswordDto } from '../dto/change-password.dto';
 
 import { ResponseUser } from '@/common/filters/response-user';
 
@@ -20,6 +22,33 @@ export class UsersService {
     if (!user) throw new NotFoundException('Usuário não encontrado');
 
     return { user: ResponseUser.from(user) };
+  }
+
+  async changePassword({
+    currentPassword,
+    newPassword,
+    userId,
+  }: ChangePasswordDto & { userId: string }) {
+    const user = await this.usersRepository.findById(userId);
+    if (!user) throw new NotFoundException('Usuário não encontrado');
+
+    if (currentPassword === newPassword) {
+      throw new BadRequestException(
+        'Nova senha não deve ser igual a senha anterior',
+      );
+    }
+
+    const isValid = await bcrypt.compare(currentPassword, user.password);
+    if (!isValid) throw new UnauthorizedException('Senha incorreta');
+
+    const newHashedPassword = await bcrypt.hash(newPassword, 10);
+
+    await this.usersRepository.changePassword({
+      userId: user.id,
+      password: newHashedPassword,
+    });
+
+    return { message: 'Senha atualizada' };
   }
 
   async update(id: string, { password, ...data }: UpdateUserDto) {

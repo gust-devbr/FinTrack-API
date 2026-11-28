@@ -10,4 +10,5 @@ export interface IUsersRepository extends IRepository<
   UpdateUserDto
 > {
   findByEmail(email: string): Promise<User | null>;
+  changePassword(data: { userId: string; password: string }): Promise<User>;
 }
