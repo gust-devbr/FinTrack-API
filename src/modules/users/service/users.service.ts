@@ -39,7 +39,7 @@ export class UsersService {
     }
 
     const isValid = await bcrypt.compare(currentPassword, user.password);
-    if (!isValid) throw new UnauthorizedException('Senha incorreta');
+    if (!isValid) throw new BadRequestException('Senha incorreta');
 
     const newHashedPassword = await bcrypt.hash(newPassword, 10);
 
@@ -72,7 +72,7 @@ export class UsersService {
     if (!user) throw new NotFoundException('Usuário não encontrado');
 
     const isValid = await bcrypt.compare(password, user.password);
-    if (!isValid) throw new UnauthorizedException('Senha incorreta');
+    if (!isValid) throw new BadRequestException('Senha incorreta');
 
     await this.usersRepository.remove(user.id);
 
