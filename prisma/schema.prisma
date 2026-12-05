@@ -22,8 +22,9 @@ model User {
 
   refreshToken RefreshToken?
 
-  transaction Transaction[]
-  category    Category[]
+  transaction  Transaction[]
+  category     Category[]
+  userSettings UserSettings?
 
   createdAt DateTime @default(now())
 }
@@ -67,6 +68,24 @@ model RefreshToken {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
+}
+
+model UserSettings {
+  id                     String          @id @default(auto()) @map("_id") @db.ObjectId
+  theme                  Theme           @default(SYSTEM)
+  defaultTransactionType TransactionType @default(EXPENSE)
+
+  userId String @unique @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum Theme {
+  LIGHT
+  DARK
+  SYSTEM
 }
 
 enum TransactionType {
