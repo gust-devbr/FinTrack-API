@@ -1,6 +1,20 @@
 import { BaseResponseDto } from '@/common/dtos/base-response.dto';
 import { ApiProperty } from '@nestjs/swagger';
 
+class CategoryProgressDto {
+  @ApiProperty({ description: 'Percentual do limite consumido', example: 85 })
+  percentage!: number;
+
+  @ApiProperty({ description: 'Valor restante do limite', example: 150 })
+  remaining!: number;
+
+  @ApiProperty({
+    description: 'Indica se o limite foi ultrapassado',
+    example: false,
+  })
+  exceeded!: boolean;
+}
+
 export class ResponseCategoriesData {
   @ApiProperty({
     description: 'ID da categoria',
@@ -46,6 +60,9 @@ export class ResponseCategoriesData {
     type: Number,
   })
   totalAmount!: number;
+
+  @ApiProperty({ type: CategoryProgressDto })
+  progress!: CategoryProgressDto;
 }
 
 class ReturnCategories {

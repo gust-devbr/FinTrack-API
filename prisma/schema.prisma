@@ -51,6 +51,7 @@ model Category {
   name  String
   color String
   icon  String
+  goal  Float  @default(0)
 
   transaction Transaction[]
 

@@ -1,5 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Min,
+} from 'class-validator';
 
 export class CreateCategoryDto {
   @ApiProperty({
@@ -22,4 +29,16 @@ export class CreateCategoryDto {
   @IsNotEmpty()
   @IsString()
   icon!: string;
+
+  @ApiProperty({
+    description: 'Limite de gastos da categoria',
+    example: 1000,
+    required: false,
+    minimum: 0,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  goal?: number;
 }
