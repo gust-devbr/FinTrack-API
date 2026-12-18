@@ -41,6 +41,12 @@ export class ResponseCategoriesData {
   icon!: string;
 
   @ApiProperty({
+    description: 'Limite de gastos da categoria',
+    example: 1000,
+  })
+  goal!: number;
+
+  @ApiProperty({
     description: 'Data de criação da categoria',
     example: '2026-10-21T20:00:00.000Z',
     type: String,
@@ -67,7 +73,7 @@ export class ResponseCategoriesData {
 
 class ReturnCategories {
   @ApiProperty({ type: [ResponseCategoriesData] })
-  categories!: [ResponseCategoriesData];
+  categories!: ResponseCategoriesData[];
 }
 
 export class ResponseCategoriesDto extends BaseResponseDto<ReturnCategories> {

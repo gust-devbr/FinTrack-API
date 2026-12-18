@@ -219,22 +219,22 @@ Cria uma categoria para o usuário autenticado.
 **Body**
 
 ```json
-{ "name": "Lazer", "color": "#349BEB", "icon": "ticket-outline" }
+{ "name": "Lazer", "color": "#349BEB", "icon": "ticket-outline", "goal": 1000 }
 ```
 
-Os três campos são strings não vazias.
+`name`, `color` e `icon` são strings não vazias. `goal` é opcional e define o limite de gastos; sem limite positivo, o progresso retorna percentual e valor restante iguais a zero.
 
 **Sucesso — `201`**: mensagem `Categoria criada` e categoria criada em `data.category`.
 
 #### `GET /api/categories`
 
-Lista categorias do usuário autenticado. Cada objeto inclui `id`, `name`, `color`, `icon`, `createdAt`, `transactionCount` e `totalAmount`. `totalAmount` soma os valores de transações daquela categoria (sem separar receitas e despesas); categorias sem transações retornam zero.
+Lista categorias do usuário autenticado. Cada objeto inclui `id`, `name`, `color`, `icon`, `goal`, `createdAt`, `transactionCount`, `totalAmount` e `progress`. `totalAmount` soma receitas e despesas; `progress` considera apenas despesas e retorna `percentage`, `remaining` e `exceeded`. Categorias sem um limite positivo retornam progresso zerado.
 
 **Sucesso — `200`**: `{ "success": true, "data": { "categories": [] } }` (o campo `message` não é definido pelo handler).
 
 #### `PUT /api/categories/:id`
 
-Atualiza parcialmente `name`, `color` e/ou `icon`; todos opcionais. Retorna `404` se o ID não existir.
+Atualiza parcialmente `name`, `color`, `icon` e/ou `goal`; todos opcionais. Retorna `404` se o ID não existir.
 
 **Sucesso — `200`**: mensagem `Categoria atualizada` e objeto em `data.category`.
 
@@ -304,7 +304,7 @@ As consultas de listagem são filtradas pelo usuário autenticado. Na implementa
 ## Modelo de dados
 
 - **User:** `id`, `name`, `email` (único), senha com hash e `createdAt`.
-- **Category:** `id`, `name`, `color`, `icon`, `userId` e `createdAt`.
+- **Category:** `id`, `name`, `color`, `icon`, `goal`, `userId` e `createdAt`.
 - **Transaction:** `id`, `title`, `amount` (float), `type` (`INCOME`/`EXPENSE`), `categoryId`, `userId`, `createdAt`, `updatedAt`.
 - **RefreshToken:** token único, vínculo único com usuário e `createdAt`.
 

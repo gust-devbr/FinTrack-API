@@ -64,6 +64,7 @@ export class CategoriesRepository implements ICategoriesRepository {
         name: category.name,
         color: category.color,
         icon: category.icon,
+        goal,
         createdAt: category.createdAt,
         transactionCount: category._count.transaction,
         totalAmount: total?.totalAmount ?? 0,

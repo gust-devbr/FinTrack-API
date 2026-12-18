@@ -45,6 +45,7 @@ describe('CategoriesRepository', () => {
     const categories = await repository.getAllCategories('user-1');
 
     expect(categories[0]).toMatchObject({
+      goal: 100,
       totalAmount: 170,
       progress: {
         percentage: 120,

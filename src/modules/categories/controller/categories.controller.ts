@@ -44,7 +44,7 @@ export class CategoriesController {
   @ApiResponse({
     status: 200,
     description: 'Buscar todas as categorias do usuário',
-    type: [ResponseCategoriesDto],
+    type: ResponseCategoriesDto,
   })
   @UseGuards(AuthGuard)
   @HttpCode(HttpStatus.OK)
