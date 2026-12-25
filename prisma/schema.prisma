@@ -20,7 +20,7 @@ model User {
   email    String @unique
   password String
 
-  refreshToken RefreshToken?
+  refreshTokens RefreshToken[]
 
   transaction  Transaction[]
   category     Category[]
@@ -65,10 +65,16 @@ model RefreshToken {
   id    String @id @default(auto()) @map("_id") @db.ObjectId
   token String @unique
 
-  userId String @unique @db.ObjectId
+  userId String @db.ObjectId
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  userAgent String?
+  expiresAt DateTime?
+  revokedAt DateTime?
+
   createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 model UserSettings {

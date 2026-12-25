@@ -1,17 +1,28 @@
-import { Controller, Post, Body, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  HttpCode,
+  HttpStatus,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiResponse, ApiTags } from '@nestjs/swagger';
 
 import { AuthService } from '../service/auth.service';
 import { BaseResponseDto } from '@/common/dtos/base-response.dto';
 
 import {
-  AccessTokenDto,
   RefreshTokenDto,
   RefreshControllerResponse,
 } from '../dto/response/response-tokens.dto';
+
 import { RegisterDto } from '../dto/register.dto';
 import { SignInDto } from '../dto/sign-in.dto';
 import { ResponseAuthDto } from '../dto/response/response-auth.dto';
+import { ResponseLogoutAllDto } from '../dto/response/response-logout-all.dto';
+
+import { UserId } from '@/common/decorators/user-id.decorator';
+import { AuthGuard } from '../guard/auth.guard';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -53,12 +64,25 @@ export class AuthController {
 
   @ApiResponse({
     status: 200,
-    description: 'Logout do usuário',
+    description: 'Sair da conta',
     type: BaseResponseDto,
   })
   @HttpCode(HttpStatus.OK)
+  @UseGuards(AuthGuard)
   @Post('logout')
   async logout(@Body() { refreshToken }: RefreshTokenDto) {
     return await this.authService.logout(refreshToken);
+  }
+
+  @ApiResponse({
+    status: 200,
+    description: 'Encerrar todas as sessões',
+    type: ResponseLogoutAllDto,
+  })
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AuthGuard)
+  @Post('logout-all')
+  async logoutAll(@UserId() userId: string) {
+    return await this.authService.logoutAll(userId);
   }
 }

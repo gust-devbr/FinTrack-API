@@ -80,6 +80,8 @@ export class AuthService {
       where: {
         token: refreshToken,
         userId: payload.sub,
+        revokedAt: null,
+        expiresAt: { gt: new Date() },
       },
     });
 
@@ -101,11 +103,29 @@ export class AuthService {
   }
 
   async logout(refreshToken: string) {
-    await this.prisma.refreshToken.deleteMany({
-      where: { token: refreshToken },
+    await this.prisma.refreshToken.updateMany({
+      where: { token: refreshToken, revokedAt: null },
+      data: { revokedAt: new Date() },
     });
 
     return { message: 'Logout realizado com sucesso' };
+  }
+
+  async logoutAll(userId: string) {
+    const result = await this.prisma.refreshToken.updateMany({
+      where: {
+        userId,
+        revokedAt: null,
+      },
+      data: {
+        revokedAt: new Date(),
+      },
+    });
+
+    return {
+      message: 'Todas as sessões foram encerradas',
+      revokedSessions: result.count,
+    };
   }
 
   private async generateTokens(userId: string) {
@@ -113,7 +133,7 @@ export class AuthService {
       { sub: userId },
       {
         secret: this.configService.getOrThrow<string>('JWT_ACCESS_SECRET'),
-        expiresIn: '20min',
+        expiresIn: '20m',
       },
     );
 
@@ -125,12 +145,11 @@ export class AuthService {
       },
     );
 
-    await this.prisma.refreshToken.upsert({
-      where: { userId },
-      update: { token: refreshToken },
-      create: {
+    await this.prisma.refreshToken.create({
+      data: {
         token: refreshToken,
         userId,
+        expiresAt: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000),
       },
     });
 
