@@ -1,79 +1,153 @@
 # FinTrack API
 
-Documentação da API REST implementada neste repositório. Os exemplos e regras abaixo descrevem o comportamento atual do código.
+API REST de controle financeiro pessoal construida com NestJS, Prisma e MongoDB.
 
-## Visão geral
+## Visao geral
 
-- **Prefixo das rotas da API:** `/api`
-- **Swagger UI:** `/docs` (documento OpenAPI em `/docs-json`, conforme configuração do Nest Swagger)
-- **Versão declarada no Swagger:** `1.0`
-- **Formato:** JSON
-- **Autenticação:** JWT Bearer para rotas protegidas
-- **Persistência:** MongoDB por Prisma
-- **CORS:** habilitado globalmente
-- **Porta:** `PORT`, com fallback para `3000`
+- Framework: NestJS 11
+- Banco de dados: MongoDB
+- ORM: Prisma 6
+- Autenticacao: JWT access e refresh tokens
+- Documentacao: Swagger/OpenAPI
+- Validacao: class-validator e class-transformer
+- Prefixo global: `/api`
+- Swagger UI: `http://localhost:3000/docs`
+- OpenAPI JSON: `http://localhost:3000/docs-json`
+- CORS: habilitado
+- Porta padrao: `3000`
 
-O endpoint de saúde é `GET /api`.
+## Funcionalidades
 
-## Executar localmente
+- Cadastro, login, refresh e encerramento de sessoes
+- Consulta e atualizacao do usuario autenticado
+- Alteracao segura de senha
+- Exclusao da conta
+- Categorias com nome, cor, icone e meta de gastos
+- Transacoes de receita e despesa
+- Resumo financeiro por usuario
+- Configuracoes pessoais de tema e tipo de transacao padrao
 
-Requisitos: Node.js compatível com NestJS 11, pnpm e uma instância MongoDB acessível.
+## Tecnologias
 
-1. Instale as dependências:
+| Area | Tecnologias |
+| --- | --- |
+| API | NestJS 11, TypeScript |
+| Banco | MongoDB, Prisma 6 |
+| Segurança | JWT, bcrypt |
+| Validacao | class-validator, class-transformer |
+| Documentacao | Nest Swagger |
+| Testes | Jest, Supertest, ts-jest |
 
-   ```bash
-   pnpm install
-   ```
+## Requisitos
 
-2. Configure as variáveis de ambiente (ver [Configuração](#configuração)).
-3. Gere o cliente Prisma, se necessário:
+- Node.js 20 ou superior
+- pnpm
+- MongoDB acessivel localmente ou por URI remota
 
-   ```bash
-   pnpm exec prisma generate
-   ```
+## Instalacao
 
-4. Inicie em desenvolvimento:
+```bash
+pnpm install
+```
 
-   ```bash
-   pnpm run start:dev
-   ```
+O comando `postinstall` gera o Prisma Client automaticamente.
 
-Comandos disponíveis: `pnpm run start`, `pnpm run start:dev`, `pnpm run build`, `pnpm run start:prod`. Os testes estão disponíveis em `pnpm run test` e `pnpm run test:e2e`.
+## Configuracao
 
-### Configuração
+Crie um arquivo `.env` na raiz do projeto:
 
-| Variável             | Obrigatória | Descrição                                              |
-| -------------------- | ----------: | ------------------------------------------------------ |
-| `DATABASE_URL`       |         Sim | URI de conexão MongoDB usada pelo Prisma.              |
-| `JWT_ACCESS_SECRET`  |         Sim | Segredo usado para assinar e verificar access tokens.  |
-| `JWT_REFRESH_SECRET` |         Sim | Segredo usado para assinar e verificar refresh tokens. |
-| `PORT`               |         Não | Porta HTTP; padrão `3000`.                             |
+```dotenv
+DATABASE_URL="mongodb://localhost:27017/fintrack"
+JWT_ACCESS_SECRET="alterar-em-desenvolvimento"
+JWT_REFRESH_SECRET="alterar-em-desenvolvimento"
+PORT=3000
+```
 
-Não reutilize segredos de desenvolvimento em produção. O arquivo `.env` local contém valores de ambiente e não deve ser publicado.
+| Variavel | Obrigatoria | Descricao |
+| --- | ---: | --- |
+| `DATABASE_URL` | Sim | URI de conexao MongoDB usada pelo Prisma |
+| `JWT_ACCESS_SECRET` | Sim | Segredo usado para assinar e validar access tokens |
+| `JWT_REFRESH_SECRET` | Sim | Segredo usado para assinar e validar refresh tokens |
+| `PORT` | Nao | Porta HTTP; padrao `3000` |
 
-## Autenticação
+Use segredos diferentes e aleatorios em producao.
 
-Para acessar rotas protegidas, envie o access token no cabeçalho:
+## Executar
+
+```bash
+# Desenvolvimento com watch
+pnpm run start:dev
+
+# Desenvolvimento
+pnpm run start
+
+# Build
+pnpm run build
+
+# Producao
+pnpm run start:prod
+```
+
+A API ficara disponivel em `http://localhost:3000/api`.
+
+## Prisma
+
+```bash
+# Validar o schema
+pnpm exec prisma validate
+
+# Gerar o Prisma Client
+pnpm exec prisma generate
+
+# Abrir o Prisma Studio
+pnpm exec prisma studio
+```
+
+## Testes
+
+```bash
+# Testes unitarios
+pnpm run test
+
+# Cobertura
+pnpm run test:cov
+
+# Testes e2e
+pnpm run test:e2e
+
+# Lint
+pnpm run lint
+```
+
+## Autenticacao
+
+Envie o access token nas rotas protegidas:
 
 ```http
 Authorization: Bearer <accessToken>
 ```
 
-O token carrega o identificador do usuário no campo `sub`. O guard verifica assinatura e expiração com `JWT_ACCESS_SECRET`. Access tokens emitidos no login/cadastro expiram em 20 minutos. O endpoint de refresh emite um novo access token com validade de 15 minutos, conforme a implementação atual. Refresh tokens expiram em 20 dias e são armazenados no banco; há um único refresh token ativo por usuário, substituído em novo cadastro/login.
+- Access token: valido por 20 minutos
+- Refresh token: valido por 20 dias
+- Refresh tokens sao associados a uma sessao UUID
+- Logout revoga o refresh token atual
+- Logout de todas as sessoes revoga os tokens ativos do usuario
 
 ## Formato das respostas
 
-O interceptor global envolve os retornos dos controllers no envelope abaixo:
+Respostas de sucesso utilizam o interceptor global:
 
 ```json
 {
   "success": true,
-  "message": "Operação realizada",
+  "message": "Operacao realizada",
   "data": {}
 }
 ```
 
-A propriedade `data` contém o retorno específico da rota depois da remoção de `message`. Em respostas de sucesso cujos handlers não fornecem `message`, esse campo pode ser omitido no JSON serializado. Em erros HTTP tratados pelo filtro global:
+Quando o handler nao informa `message`, o campo pode ser omitido pela serializacao.
+
+Erros HTTP sao padronizados pelo filtro global:
 
 ```json
 {
@@ -83,33 +157,44 @@ A propriedade `data` contém o retorno específico da rota depois da remoção d
 }
 ```
 
-Erros comuns: `400` validação inválida, `401` token/credenciais inválidos, `404` registro não encontrado e `409` e-mail já cadastrado. A validação global rejeita propriedades não declaradas (`whitelist` e `forbidNonWhitelisted`) e converte tipos habilitados pelos DTOs.
+O ValidationPipe rejeita propriedades nao declaradas nos DTOs.
 
 ## Endpoints
 
-### App
+Todos os caminhos abaixo ja incluem o prefixo `/api`.
 
-#### `GET /api`
+### Aplicacao
 
-Verifica se a aplicação está respondendo. Não requer autenticação.
+| Metodo | Rota | Autenticacao | Descricao |
+| --- | --- | --- | --- |
+| `GET` | `/api` | Nao | Verifica se a API esta funcionando |
 
-Resposta interna do handler:
+Resposta:
 
 ```json
-{ "message": "API funcionando!" }
+{
+  "success": true,
+  "message": "API funcionando!",
+  "data": {}
+}
 ```
-
-> O interceptor global também aplica o envelope de resposta a esta rota.
 
 ### Auth
 
-#### `POST /api/auth/register`
+| Metodo | Rota | Autenticacao | Descricao |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/register` | Nao | Cadastra um usuario e cria uma sessao |
+| `POST` | `/api/auth/sign-in` | Nao | Autentica e cria uma sessao |
+| `POST` | `/api/auth/refresh` | Nao | Gera um novo access token |
+| `POST` | `/api/auth/logout` | Sim | Revoga o refresh token informado |
+| `POST` | `/api/auth/logout-all` | Sim | Revoga todas as sessoes do usuario |
 
-Cria uma conta e inicia uma sessão.
+#### Cadastro
 
-**Body**
+```http
+POST /api/auth/register
+Content-Type: application/json
 
-```json
 {
   "name": "Ana Silva",
   "email": "ana@example.com",
@@ -117,195 +202,290 @@ Cria uma conta e inicia uma sessão.
 }
 ```
 
-`name`: string não vazia; `email`: e-mail válido; `password`: string com pelo menos 6 caracteres.
+#### Login
 
-**Sucesso — `201`**: mensagem, tokens e usuário sem senha em `data`.
+```http
+POST /api/auth/sign-in
+Content-Type: application/json
 
-```json
 {
-  "success": true,
-  "message": "Cadastrado com sucesso",
-  "data": {
-    "accessToken": "<jwt>",
-    "refreshToken": "<jwt>",
-    "user": {
-      "id": "68f123456789012345678901",
-      "name": "Ana Silva",
-      "email": "ana@example.com",
-      "createdAt": "2026-10-21T20:00:00.000Z"
-    }
-  }
+  "email": "ana@example.com",
+  "password": "senha123"
 }
 ```
 
-Erros: `409` quando o e-mail já está cadastrado; `400` para body inválido.
+Cadastro e login retornam `accessToken`, `refreshToken` e os dados publicos do usuario.
 
-#### `POST /api/auth/sign-in`
+#### Renovar access token
 
-Autentica um usuário existente.
+```http
+POST /api/auth/refresh
+Content-Type: application/json
 
-**Body**
-
-```json
-{ "email": "ana@example.com", "password": "senha123" }
-```
-
-**Sucesso — `200`**: mesmo formato de dados de `register`, com mensagem `Logado com sucesso`. Credenciais incorretas retornam `401` (`Credenciais inválidas`).
-
-#### `POST /api/auth/refresh`
-
-Valida um refresh token assinado e ainda registrado, e emite somente um novo access token.
-
-**Body**
-
-```json
-{ "refreshToken": "<refresh-jwt>" }
-```
-
-**Sucesso — `200`**
-
-```json
 {
-  "success": true,
-  "message": "Operação realizada com sucesso",
-  "data": { "accessToken": "<novo-access-jwt>" }
+  "refreshToken": "<refresh-jwt>"
 }
 ```
 
-Token inválido, expirado, revogado ou não encontrado retorna `401`. O refresh token não é rotacionado por este endpoint.
+Retorna apenas `accessToken`. O refresh token nao e rotacionado neste endpoint.
 
-#### `POST /api/auth/logout`
+#### Logout
 
-Revoga o refresh token informado, removendo-o do banco. O endpoint não exige access token.
+```http
+POST /api/auth/logout
+Authorization: Bearer <accessToken>
+Content-Type: application/json
 
-**Body:** `{ "refreshToken": "<refresh-jwt>" }`
+{
+  "refreshToken": "<refresh-jwt>"
+}
+```
 
-**Sucesso — `200`**: `{ "success": true, "message": "Logout realizado com sucesso", "data": {} }`. A operação é idempotente para token inexistente.
+O refresh token informado e marcado como revogado.
+
+#### Encerrar todas as sessoes
+
+```http
+POST /api/auth/logout-all
+Authorization: Bearer <accessToken>
+```
+
+Retorna a quantidade de sessoes encerradas.
 
 ### Users
 
-Todas as rotas exigem Bearer access token e operam na conta associada ao token.
+Todas as rotas deste grupo exigem access token.
 
-#### `GET /api/users/me`
+| Metodo | Rota | Descricao |
+| --- | --- | --- |
+| `GET` | `/api/users/me` | Consulta o usuario autenticado |
+| `PUT` | `/api/users/me` | Atualiza nome, e-mail e/ou senha |
+| `PUT` | `/api/users/me/password` | Altera a senha com validacao da senha atual |
+| `DELETE` | `/api/users/me` | Exclui a conta confirmando a senha |
 
-Retorna o usuário autenticado, excluindo a senha.
+#### Atualizar dados
 
-**Sucesso — `200`**: `data.user` contém `id`, `name`, `email` e `createdAt`.
+```http
+PUT /api/users/me
+Authorization: Bearer <accessToken>
+Content-Type: application/json
 
-#### `PUT /api/users/me`
+{
+  "name": "Ana Souza"
+}
+```
 
-Atualiza parcialmente os campos do usuário autenticado. Todos são opcionais; quando fornecidos, `name` deve ser string não vazia, `email` e-mail válido, e `password` string com no mínimo 6 caracteres. Senha é armazenada com hash bcrypt.
+#### Alterar senha
 
-**Body de exemplo:** `{ "name": "Ana Souza", "password": "novaSenha123" }`
+```http
+PUT /api/users/me/password
+Authorization: Bearer <accessToken>
+Content-Type: application/json
 
-**Sucesso — `200`**: mensagem `Dados atualizados com sucesso` e `data.user` sem senha. E-mail duplicado pode resultar em conflito do banco.
+{
+  "currentPassword": "senha123",
+  "newPassword": "novaSenha123"
+}
+```
 
-#### `DELETE /api/users/me`
+#### Excluir conta
 
-Exclui a conta do usuário autenticado. A exclusão requer confirmação da senha e remove também categorias, transações e refresh token relacionados (relações em cascata).
+```http
+DELETE /api/users/me
+Authorization: Bearer <accessToken>
+Content-Type: application/json
 
-**Body:** `{ "password": "senha123" }`
+{
+  "password": "senha123"
+}
+```
 
-**Sucesso — `200`**: `{ "success": true, "message": "Conta excluída com sucesso", "data": {} }`. Senha incorreta retorna `401`.
+### User settings
+
+Todas as rotas exigem access token.
+
+| Metodo | Rota | Descricao |
+| --- | --- | --- |
+| `GET` | `/api/user-settings` | Consulta ou cria as configuracoes padrao |
+| `PATCH` | `/api/user-settings` | Atualiza o tema e/ou o tipo padrao |
+
+Valores aceitos para `theme`: `LIGHT`, `DARK`, `SYSTEM`.
+
+Valores aceitos para `defaultTransactionType`: `INCOME`, `EXPENSE`.
+
+```http
+PATCH /api/user-settings
+Authorization: Bearer <accessToken>
+Content-Type: application/json
+
+{
+  "theme": "DARK",
+  "defaultTransactionType": "EXPENSE"
+}
+```
 
 ### Categories
 
-Todas as rotas exigem Bearer access token.
+Todas as rotas exigem access token.
 
-#### `POST /api/categories`
+| Metodo | Rota | Descricao |
+| --- | --- | --- |
+| `POST` | `/api/categories` | Cria uma categoria |
+| `GET` | `/api/categories` | Lista categorias do usuario |
+| `PUT` | `/api/categories/:id` | Atualiza uma categoria |
+| `DELETE` | `/api/categories/:id` | Exclui uma categoria |
 
-Cria uma categoria para o usuário autenticado.
+#### Criar categoria
 
-**Body**
+```http
+POST /api/categories
+Authorization: Bearer <accessToken>
+Content-Type: application/json
 
-```json
-{ "name": "Lazer", "color": "#349BEB", "icon": "ticket-outline", "goal": 1000 }
+{
+  "name": "Lazer",
+  "color": "#349BEB",
+  "icon": "ticket-outline",
+  "goal": 1000
+}
 ```
 
-`name`, `color` e `icon` são strings não vazias. `goal` é opcional e define o limite de gastos; sem limite positivo, o progresso retorna percentual e valor restante iguais a zero.
+`name`, `color` e `icon` sao obrigatorios na criacao. `goal` e opcional e padroniza para `0`.
 
-**Sucesso — `201`**: mensagem `Categoria criada` e categoria criada em `data.category`.
+Na listagem, cada categoria inclui:
 
-#### `GET /api/categories`
+- `transactionCount`
+- `totalAmount`
+- `progress.percentage`
+- `progress.remaining`
+- `progress.exceeded`
 
-Lista categorias do usuário autenticado. Cada objeto inclui `id`, `name`, `color`, `icon`, `goal`, `createdAt`, `transactionCount`, `totalAmount` e `progress`. `totalAmount` soma receitas e despesas; `progress` considera apenas despesas e retorna `percentage`, `remaining` e `exceeded`. Categorias sem um limite positivo retornam progresso zerado.
-
-**Sucesso — `200`**: `{ "success": true, "data": { "categories": [] } }` (o campo `message` não é definido pelo handler).
-
-#### `PUT /api/categories/:id`
-
-Atualiza parcialmente `name`, `color`, `icon` e/ou `goal`; todos opcionais. Retorna `404` se o ID não existir.
-
-**Sucesso — `200`**: mensagem `Categoria atualizada` e objeto em `data.category`.
-
-#### `DELETE /api/categories/:id`
-
-Exclui categoria pelo ID. Retorna `404` se não existir. Como a relação usa exclusão em cascata, transações associadas à categoria também são excluídas.
-
-**Sucesso — `200`**: mensagem `Categoria excluída`.
+O percentual considera somente despesas. Quando `goal <= 0`, o progresso e zerado.
 
 ### Transactions
 
-Todas as rotas exigem Bearer access token.
+Todas as rotas exigem access token.
 
-#### `POST /api/transactions`
+| Metodo | Rota | Descricao |
+| --- | --- | --- |
+| `POST` | `/api/transactions` | Cria uma transacao |
+| `GET` | `/api/transactions` | Lista transacoes e resumo financeiro |
+| `PUT` | `/api/transactions/:id` | Atualiza uma transacao |
+| `DELETE` | `/api/transactions/:id` | Exclui uma transacao |
 
-Cria uma transação para o usuário autenticado.
+#### Criar transacao
 
-**Body**
+```http
+POST /api/transactions
+Authorization: Bearer <accessToken>
+Content-Type: application/json
 
-```json
 {
-  "title": "Salário",
+  "title": "Salario",
   "amount": 5000,
   "categoryId": "68f123456789012345678901",
   "type": "INCOME"
 }
 ```
 
-`title` e `categoryId` devem ser strings não vazias; `amount` deve ser conversível para número; `type` deve ser `INCOME` ou `EXPENSE`. A categoria deve existir e ser compatível com as relações do banco.
+`type` deve ser `INCOME` ou `EXPENSE`. `amount` deve ser um numero valido.
 
-**Sucesso — `201`**: mensagem `Transação criada` e transação em `data.transaction`.
-
-#### `GET /api/transactions`
-
-Lista as transações do usuário autenticado e o resumo agregado. Cada transação inclui os campos persistidos (`id`, `title`, `amount`, `type`, `categoryId`, `userId`, `createdAt`, `updatedAt`) e uma categoria reduzida a `id` e `name`.
-
-**Sucesso — `200`**
+Resumo financeiro:
 
 ```json
 {
   "success": true,
   "data": {
-    "summary": { "income": 5000, "expense": 1200, "balance": 3800 },
+    "summary": {
+      "income": 5000,
+      "expense": 1200,
+      "balance": 3800
+    },
     "transactions": []
   }
 }
 ```
 
-O resumo soma valores `INCOME` e `EXPENSE` separadamente; saldo é receita menos despesa. Sem registros, os totais são zero. O handler não define mensagem.
-
-#### `PUT /api/transactions/:id`
-
-Atualiza parcialmente `title`, `amount`, `categoryId` e/ou `type`; todos opcionais e sujeitos às validações correspondentes ao criar. Retorna `404` quando o ID não existir.
-
-**Sucesso — `200`**: mensagem `Transação atualizada` e transação em `data.transaction`.
-
-#### `DELETE /api/transactions/:id`
-
-Exclui transação pelo ID. Retorna `404` quando não existir.
-
-**Sucesso — `200`**: mensagem `Transação excluída`.
-
-## Segurança e escopo dos registros
-
-As consultas de listagem são filtradas pelo usuário autenticado. Na implementação atual, porém, `PUT` e `DELETE` de categorias e transações recebem o ID da URL e fazem a busca/alteração sem validar que o registro pertence ao usuário autenticado. Isso significa que um usuário autenticado que conheça outro ID pode atingir esse registro. Trate isso como uma limitação de segurança a corrigir antes de expor a API em produção. A criação de transações também não faz uma verificação explícita de que a categoria informada pertence ao mesmo usuário.
-
 ## Modelo de dados
 
-- **User:** `id`, `name`, `email` (único), senha com hash e `createdAt`.
-- **Category:** `id`, `name`, `color`, `icon`, `goal`, `userId` e `createdAt`.
-- **Transaction:** `id`, `title`, `amount` (float), `type` (`INCOME`/`EXPENSE`), `categoryId`, `userId`, `createdAt`, `updatedAt`.
-- **RefreshToken:** token único, vínculo único com usuário e `createdAt`.
+### User
 
-IDs são ObjectIds do MongoDB representados como strings. O schema declara exclusão em cascata nas relações de usuário/categoria.
+- `id`
+- `name`
+- `email` unico
+- `password`
+- `createdAt`
+- Relacionamentos: categorias, transacoes, refresh tokens e configuracoes
+
+### Category
+
+- `id`
+- `name`
+- `color`
+- `icon`
+- `goal`
+- `userId`
+- `createdAt`
+
+### Transaction
+
+- `id`
+- `title`
+- `amount`
+- `type`: `INCOME` ou `EXPENSE`
+- `categoryId`
+- `userId`
+- `createdAt`
+- `updatedAt`
+
+### RefreshToken
+
+- `id`
+- `token` unico
+- `sessionId` unico
+- `userId`
+- `userAgent`
+- `expiresAt`
+- `revokedAt`
+- `createdAt`
+
+### UserSettings
+
+- `id`
+- `theme`: `LIGHT`, `DARK` ou `SYSTEM`
+- `defaultTransactionType`: `INCOME` ou `EXPENSE`
+- `userId` unico
+- `createdAt`
+- `updatedAt`
+
+## Estrutura do projeto
+
+```text
+src/
+├── common/
+│   ├── decorators/
+│   ├── dtos/
+│   ├── exceptions/
+│   ├── filters/
+│   └── interceptors/
+├── database/
+├── lib/
+└── modules/
+    ├── auth/
+    ├── categories/
+    ├── transactions/
+    ├── user-settings/
+    └── users/
+prisma/
+└── schema.prisma
+test/
+└── app.e2e-spec.ts
+```
+
+## Observacoes de seguranca
+
+Listagens de categorias, transacoes e configuracoes sao filtradas pelo usuario autenticado.
+
+Atualmente, a implementacao de atualizacao e exclusao de categorias e transacoes busca o registro apenas pelo ID informado na rota, sem confirmar que ele pertence ao usuario autenticado. O mesmo ocorre na criacao de transacoes: a categoria informada nao e validada como pertencente ao usuario atual.
+
+Essas verificacoes devem ser corrigidas antes de disponibilizar a API em producao.
