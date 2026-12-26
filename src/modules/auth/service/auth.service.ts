@@ -3,10 +3,13 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '@/database/prisma.service';
+
 import * as bcrypt from 'bcrypt';
+import { randomUUID } from 'node:crypto';
 
 import { RegisterDto } from '../dto/register.dto';
 import { SignInDto } from '../dto/sign-in.dto';
@@ -24,11 +27,15 @@ export class AuthService {
     private readonly usersRepository: UsersRepository,
   ) {}
 
+  // REGISTER
   async register(registerDto: RegisterDto) {
     const existsUser = await this.usersRepository.findByEmail(
       registerDto.email,
     );
-    if (existsUser) throw new ConflictException('Usuário já cadastrado');
+
+    if (existsUser) {
+      throw new ConflictException('Usuário já cadastrado');
+    }
 
     const hashedPassword = await bcrypt.hash(registerDto.password, 10);
 
@@ -46,15 +53,22 @@ export class AuthService {
     };
   }
 
+  // SIGN IN
   async signIn(signInDto: SignInDto) {
     const existsUser = await this.usersRepository.findByEmail(signInDto.email);
-    if (!existsUser) throw new UnauthorizedException('Credenciais inválidas');
+
+    if (!existsUser) {
+      throw new UnauthorizedException('Credenciais inválidas');
+    }
 
     const isValid = await bcrypt.compare(
       signInDto.password,
       existsUser.password,
     );
-    if (!isValid) throw new UnauthorizedException('Credenciais inválidas');
+
+    if (!isValid) {
+      throw new UnauthorizedException('Credenciais inválidas');
+    }
 
     const tokens = await this.generateTokens(existsUser.id);
 
@@ -65,6 +79,7 @@ export class AuthService {
     };
   }
 
+  // REFRESH TOKEN
   async refresh(refreshToken: string) {
     let payload: UserPayload;
 
@@ -76,46 +91,59 @@ export class AuthService {
       throw new UnauthorizedException('Refresh token inválido ou expirado');
     }
 
-    const token = await this.prisma.refreshToken.findFirst({
+    const session = await this.prisma.refreshToken.findFirst({
       where: {
         token: refreshToken,
         userId: payload.sub,
+        sessionId: payload.sessionId,
         revokedAt: null,
-        expiresAt: { gt: new Date() },
+        expiresAt: {
+          gt: new Date(),
+        },
       },
     });
 
-    if (!token) {
-      throw new UnauthorizedException(
-        'Refresh token não encontrado ou revogado',
-      );
+    if (!session) {
+      throw new UnauthorizedException('Sessão inválida ou encerrada');
     }
 
     const accessToken = await this.jwtService.signAsync(
-      { sub: payload.sub },
+      {
+        sub: payload.sub,
+        sessionId: payload.sessionId,
+      },
       {
         secret: this.configService.getOrThrow<string>('JWT_ACCESS_SECRET'),
-        expiresIn: '15m',
+        expiresIn: '20m',
       },
     );
 
     return { accessToken };
   }
 
+  // LOGOUT - ENCERRAR SESSÃO ATUAL
   async logout(refreshToken: string) {
     await this.prisma.refreshToken.updateMany({
-      where: { token: refreshToken, revokedAt: null },
-      data: { revokedAt: new Date() },
+      where: {
+        token: refreshToken,
+        revokedAt: null,
+      },
+      data: {
+        revokedAt: new Date(),
+      },
     });
 
-    return { message: 'Logout realizado com sucesso' };
+    return {
+      message: 'Logout realizado com sucesso',
+    };
   }
 
+  // LOGOUT ALL - ENCERRAR TODAS AS SESSÕES
   async logoutAll(userId: string) {
     const result = await this.prisma.refreshToken.updateMany({
       where: {
         userId,
-        revokedAt: null,
+        OR: [{ revokedAt: null }, { revokedAt: { isSet: false } }],
       },
       data: {
         revokedAt: new Date(),
@@ -128,31 +156,37 @@ export class AuthService {
     };
   }
 
+  // GENERATE TOKENS
   private async generateTokens(userId: string) {
-    const accessToken = await this.jwtService.signAsync(
-      { sub: userId },
-      {
-        secret: this.configService.getOrThrow<string>('JWT_ACCESS_SECRET'),
-        expiresIn: '20m',
-      },
-    );
+    const sessionId = randomUUID();
 
-    const refreshToken = await this.jwtService.signAsync(
-      { sub: userId },
-      {
-        secret: this.configService.getOrThrow<string>('JWT_REFRESH_SECRET'),
-        expiresIn: '20d',
-      },
-    );
+    const payload: UserPayload = {
+      sub: userId,
+      sessionId,
+    };
+
+    const accessToken = await this.jwtService.signAsync(payload, {
+      secret: this.configService.getOrThrow<string>('JWT_ACCESS_SECRET'),
+      expiresIn: '20m',
+    });
+
+    const refreshToken = await this.jwtService.signAsync(payload, {
+      secret: this.configService.getOrThrow<string>('JWT_REFRESH_SECRET'),
+      expiresIn: '20d',
+    });
 
     await this.prisma.refreshToken.create({
       data: {
         token: refreshToken,
+        sessionId,
         userId,
         expiresAt: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000),
       },
     });
 
-    return { accessToken, refreshToken };
+    return {
+      accessToken,
+      refreshToken,
+    };
   }
 }
