@@ -4,6 +4,9 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 
+import { UAParser } from 'ua-parser-js';
+import { Request } from 'express';
+
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '@/database/prisma.service';
@@ -28,7 +31,7 @@ export class AuthService {
   ) {}
 
   // REGISTER
-  async register(registerDto: RegisterDto) {
+  async register(registerDto: RegisterDto, req: Request) {
     const existsUser = await this.usersRepository.findByEmail(
       registerDto.email,
     );
@@ -44,7 +47,7 @@ export class AuthService {
       password: hashedPassword,
     });
 
-    const tokens = await this.generateTokens(user.id);
+    const tokens = await this.generateTokens(user.id, req);
 
     return {
       message: 'Cadastrado com sucesso',
@@ -54,7 +57,7 @@ export class AuthService {
   }
 
   // SIGN IN
-  async signIn(signInDto: SignInDto) {
+  async signIn(signInDto: SignInDto, req: Request) {
     const existsUser = await this.usersRepository.findByEmail(signInDto.email);
 
     if (!existsUser) {
@@ -70,7 +73,7 @@ export class AuthService {
       throw new UnauthorizedException('Credenciais inválidas');
     }
 
-    const tokens = await this.generateTokens(existsUser.id);
+    const tokens = await this.generateTokens(existsUser.id, req);
 
     return {
       message: 'Logado com sucesso',
@@ -106,6 +109,11 @@ export class AuthService {
     if (!session) {
       throw new UnauthorizedException('Sessão inválida ou encerrada');
     }
+
+    await this.prisma.refreshToken.update({
+      where: { id: session.id },
+      data: { lastActiveAt: new Date() },
+    });
 
     const accessToken = await this.jwtService.signAsync(
       {
@@ -156,8 +164,30 @@ export class AuthService {
     };
   }
 
+  // BUSCAR INFORMAÇÕES DO DISPOSITIVO
+  private getDeviceInfo(req: Request) {
+    const userAgent = req.headers['user-agent'] ?? '';
+
+    const parser = new UAParser(userAgent);
+    const result = parser.getResult();
+
+    return {
+      userAgent,
+      deviceName:
+        result.device.model ??
+        result.device.vendor ??
+        result.os.name ??
+        'Dispositivo desconhecido',
+
+      deviceType: result.device.type ?? 'desktop',
+      browser: result.browser.name ?? 'Desconhecido',
+      operatingSystem: result.os.name ?? 'Desconhecido',
+      ipAddress: req.ip,
+    };
+  }
+
   // GENERATE TOKENS
-  private async generateTokens(userId: string) {
+  private async generateTokens(userId: string, req: Request) {
     const sessionId = randomUUID();
 
     const payload: UserPayload = {
@@ -175,11 +205,14 @@ export class AuthService {
       expiresIn: '20d',
     });
 
+    const deviceInfo = this.getDeviceInfo(req);
+
     await this.prisma.refreshToken.create({
       data: {
         token: refreshToken,
         sessionId,
         userId,
+        ...deviceInfo,
         expiresAt: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000),
       },
     });

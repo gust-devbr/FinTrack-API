@@ -5,8 +5,10 @@ import {
   HttpCode,
   HttpStatus,
   UseGuards,
+  Req,
 } from '@nestjs/common';
 import { ApiResponse, ApiTags } from '@nestjs/swagger';
+import { type Request } from 'express';
 
 import { AuthService } from '../service/auth.service';
 import { BaseResponseDto } from '@/common/dtos/base-response.dto';
@@ -36,8 +38,8 @@ export class AuthController {
   })
   @HttpCode(HttpStatus.CREATED)
   @Post('register')
-  async register(@Body() createAuthDto: RegisterDto) {
-    return await this.authService.register(createAuthDto);
+  async register(@Body() createAuthDto: RegisterDto, @Req() req: Request) {
+    return await this.authService.register(createAuthDto, req);
   }
 
   @ApiResponse({
@@ -47,8 +49,8 @@ export class AuthController {
   })
   @HttpCode(HttpStatus.OK)
   @Post('sign-in')
-  async signIn(@Body() signInDto: SignInDto) {
-    return await this.authService.signIn(signInDto);
+  async signIn(@Body() signInDto: SignInDto, @Req() req: Request) {
+    return await this.authService.signIn(signInDto, req);
   }
 
   @ApiResponse({

@@ -9,6 +9,7 @@ import { PrismaModule } from './database/prisma.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { TransactionsModule } from './modules/transactions/transactions.module';
 import { UserSettingsModule } from './modules/user-settings/user-settings.module';
+import { UserDevicesModule } from './modules/user-devices/user-devices.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { UserSettingsModule } from './modules/user-settings/user-settings.module
     CategoriesModule,
     TransactionsModule,
     UserSettingsModule,
+    UserDevicesModule,
   ],
   controllers: [AppController],
 })

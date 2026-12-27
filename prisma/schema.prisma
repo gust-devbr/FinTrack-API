@@ -69,9 +69,17 @@ model RefreshToken {
   userId String @db.ObjectId
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  deviceName      String?
+  deviceType      String?
+  browser         String?
+  operatingSystem String?
+
   userAgent String?
-  expiresAt DateTime?
-  revokedAt DateTime?
+  ipAddress String?
+
+  expiresAt    DateTime?
+  revokedAt    DateTime?
+  lastActiveAt DateTime  @default(now())
 
   createdAt DateTime @default(now())
 
