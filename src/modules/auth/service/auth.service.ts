@@ -173,6 +173,11 @@ export class AuthService {
 
     return {
       userAgent,
+
+      platform: req.headers['x-platform']?.toString() ?? 'UNKNOWN',
+      appName: req.headers['x-app-name']?.toString() ?? 'UNKNOWN',
+      appVersion: req.headers['x-app-version']?.toString() ?? 'UNKNOWN',
+
       deviceName:
         result.device.model ??
         result.device.vendor ??

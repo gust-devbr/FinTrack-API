@@ -9,19 +9,7 @@ export class UserDevicesService {
   async findAll(userId: string, currentSessionId: string) {
     const data = await this.prisma.refreshToken.findMany({
       where: { userId },
-      select: {
-        id: true,
-        sessionId: true,
-        deviceName: true,
-        deviceType: true,
-        browser: true,
-        operatingSystem: true,
-        ipAddress: true,
-        lastActiveAt: true,
-        expiresAt: true,
-        revokedAt: true,
-        createdAt: true,
-      },
+      omit: { userAgent: true, token: true, userId: true },
       orderBy: { lastActiveAt: 'asc' },
     });
 

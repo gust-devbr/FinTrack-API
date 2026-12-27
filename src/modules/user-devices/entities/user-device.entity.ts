@@ -8,6 +8,15 @@ export class UserDevice {
   sessionId!: string;
 
   @ApiProperty()
+  platform!: string | null;
+
+  @ApiProperty()
+  appName!: string | null;
+
+  @ApiProperty()
+  appVersion!: string | null;
+
+  @ApiProperty()
   deviceName!: string | null;
 
   @ApiProperty()
